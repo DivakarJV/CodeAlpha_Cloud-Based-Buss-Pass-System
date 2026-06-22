@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudBus — Smart Bus Pass System</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚌</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body>
+
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div id="app">
+
+    <!-- ── Header ── -->
+    <header>
+      <div class="logo">
+        <span class="logo-icon">🚌</span>
+        <div>
+          <h1>CloudBus</h1>
+          <span class="tagline">Smart Bus Pass System</span>
+        </div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="tab active" data-tab="search">🔍 Search</button>
+        <button class="tab" data-tab="book">🎫 Book</button>
+        <button class="tab" data-tab="track">📋 Track</button>
+        <button class="tab" data-tab="cancel">❌ Cancel</button>
+      </nav>
+    </header>
+
+    <!-- ── Main Content ── -->
+    <main>
+
+      <!-- SEARCH TAB -->
+      <div class="tab-content active" id="tab-search">
+        <div class="section-header">
+          <h2>Find Your Route</h2>
+          <p>Search available bus routes across the city</p>
+        </div>
+        <div class="search-card">
+          <div class="form-row">
+            <div class="form-group">
+              <label>🏠 From</label>
+              <input type="text" id="search-from" placeholder="e.g. Central Station" />
+            </div>
+            <div class="swap-btn" id="swap-btn" title="Swap">⇄</div>
+            <div class="form-group">
+              <label>📍 To</label>
+              <input type="text" id="search-to" placeholder="e.g. Airport" />
+            </div>
+          </div>
+          <button class="btn-primary" id="search-btn">🔍 Search Routes</button>
+        </div>
+
+        <div id="search-results" class="results-grid"></div>
+      </div>
+
+      <!-- BOOK TAB -->
+      <div class="tab-content" id="tab-book">
+        <div class="section-header">
+          <h2>Book Your Ticket</h2>
+          <p>Fill in details to confirm your seat</p>
+        </div>
+        <div class="form-card">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>🛣️ Select Route</label>
+              <select id="book-route">
+                <option value="">-- Choose a route --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>⏰ Select Timing</label>
+              <select id="book-timing">
+                <option value="">-- Choose timing --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>📅 Travel Date</label>
+              <input type="date" id="book-date" />
+            </div>
+            <div class="form-group">
+              <label>👥 Passengers</label>
+              <input type="number" id="book-passengers" min="1" max="10" value="1" />
+            </div>
+            <div class="form-group">
+              <label>👤 Full Name</label>
+              <input type="text" id="book-name" placeholder="Your full name" />
+            </div>
+            <div class="form-group">
+              <label>📧 Email</label>
+              <input type="email" id="book-email" placeholder="your@email.com" />
+            </div>
+            <div class="form-group">
+              <label>📱 Phone</label>
+              <input type="tel" id="book-phone" placeholder="10-digit number" />
+            </div>
+          </div>
+
+          <div class="fare-preview" id="fare-preview" style="display:none">
+            <span>💰 Estimated Fare:</span>
+            <span class="fare-amount" id="fare-amount">₹0</span>
+          </div>
+
+          <button class="btn-primary" id="book-btn">🎫 Book Ticket</button>
+        </div>
+
+        <!-- Booking Result -->
+        <div class="ticket-card" id="ticket-result" style="display:none"></div>
+      </div>
+
+      <!-- TRACK TAB -->
+      <div class="tab-content" id="tab-track">
+        <div class="section-header">
+          <h2>Track Your Booking</h2>
+          <p>Enter your Ticket ID to view booking details</p>
+        </div>
+        <div class="search-card">
+          <div class="form-group">
+            <label>🎫 Ticket ID</label>
+            <input type="text" id="track-id" placeholder="e.g. BUS-ABC12345" style="text-transform:uppercase" />
+          </div>
+          <button class="btn-primary" id="track-btn">🔎 Find Booking</button>
+        </div>
+        <div id="track-result"></div>
+      </div>
+
+      <!-- CANCEL TAB -->
+      <div class="tab-content" id="tab-cancel">
+        <div class="section-header">
+          <h2>Cancel Ticket</h2>
+          <p>90% refund on cancellation</p>
+        </div>
+        <div class="search-card">
+          <div class="form-group">
+            <label>🎫 Ticket ID to Cancel</label>
+            <input type="text" id="cancel-id" placeholder="e.g. BUS-ABC12345" style="text-transform:uppercase" />
+          </div>
+          <button class="btn-danger" id="cancel-btn">❌ Cancel Ticket</button>
+        </div>
+        <div id="cancel-result"></div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ── Tabs ──────────────────────────────────────────────────────────────────
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ── Toast ─────────────────────────────────────────────────────────────────
+    function showToast(msg, type = 'info') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast show ${type}`;
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ── API Helper ────────────────────────────────────────────────────────────
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      return res.json();
+    }
+
+    // ── Load Routes into Book dropdown ────────────────────────────────────────
+    async function loadRoutes() {
+      const data = await api('/api/routes');
+      const sel = document.getElementById('book-route');
+      data.routes.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = `${r.from} → ${r.to} (₹${r.fare}/person)`;
+        opt.dataset.timings = JSON.stringify(r.timings);
+        opt.dataset.fare = r.fare;
+        sel.appendChild(opt);
+      });
+    }
+    loadRoutes();
+
+    // Set default date to today
+    document.getElementById('book-date').valueAsDate = new Date();
+
+    // ── Route change → update timings ────────────────────────────────────────
+    document.getElementById('book-route').addEventListener('change', function () {
+      const sel = this.options[this.selectedIndex];
+      const timings = sel.dataset.timings ? JSON.parse(sel.dataset.timings) : [];
+      const tSel = document.getElementById('book-timing');
+      tSel.innerHTML = '<option value="">-- Choose timing --</option>';
+      timings.forEach(t => {
+        const o = document.createElement('option');
+        o.value = t; o.textContent = t;
+        tSel.appendChild(o);
+      });
+      updateFare();
+    });
+
+    // ── Update fare preview ───────────────────────────────────────────────────
+    function updateFare() {
+      const routeSel = document.getElementById('book-route');
+      const sel = routeSel.options[routeSel.selectedIndex];
+      const fare = parseInt(sel?.dataset?.fare || 0);
+      const pax = parseInt(document.getElementById('book-passengers').value) || 1;
+      const preview = document.getElementById('fare-preview');
+      if (fare > 0) {
+        document.getElementById('fare-amount').textContent = `₹${fare * pax}`;
+        preview.style.display = 'flex';
+      } else {
+        preview.style.display = 'none';
+      }
+    }
+    document.getElementById('book-passengers').addEventListener('input', updateFare);
+
+    // ── Swap button ───────────────────────────────────────────────────────────
+    document.getElementById('swap-btn').addEventListener('click', () => {
+      const f = document.getElementById('search-from');
+      const t = document.getElementById('search-to');
+      [f.value, t.value] = [t.value, f.value];
+    });
+
+    // ── SEARCH ────────────────────────────────────────────────────────────────
+    document.getElementById('search-btn').addEventListener('click', async () => {
+      const from = document.getElementById('search-from').value;
+      const to = document.getElementById('search-to').value;
+      const data = await api(`/api/routes?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      const grid = document.getElementById('search-results');
+
+      if (!data.routes.length) {
+        grid.innerHTML = '<div class="empty-state">😕 No routes found. Try different locations.</div>';
+        return;
+      }
+
+      grid.innerHTML = data.routes.map(r => `
+        <div class="route-card" onclick="selectRoute('${r.id}')">
+          <div class="route-header">
+            <span class="route-id">${r.id}</span>
+            <span class="route-fare">₹${r.fare}<small>/person</small></span>
+          </div>
+          <div class="route-path">
+            <span class="loc from">${r.from}</span>
+            <div class="path-line">
+              <span class="duration">${r.duration}</span>
+              <div class="line"></div>
+              <span class="bus-icon">🚌</span>
+            </div>
+            <span class="loc to">${r.to}</span>
+          </div>
+          <div class="route-meta">
+            <span>🛣️ via ${r.via}</span>
+            <span>💺 ${r.seats} seats</span>
+          </div>
+          <div class="timings-row">
+            ${r.timings.map(t => `<span class="timing-chip">${t}</span>`).join('')}
+          </div>
+          <button class="btn-book">Book This Route →</button>
+        </div>
+      `).join('');
+    });
+
+    function selectRoute(id) {
+      document.querySelector('[data-tab="book"]').click();
+      const sel = document.getElementById('book-route');
+      sel.value = id;
+      sel.dispatchEvent(new Event('change'));
+      showToast('Route selected! Fill in your details.', 'success');
+    }
+
+    // ── BOOK ──────────────────────────────────────────────────────────────────
+    document.getElementById('book-btn').addEventListener('click', async () => {
+      const payload = {
+        route_id: document.getElementById('book-route').value,
+        timing: document.getElementById('book-timing').value,
+        travel_date: document.getElementById('book-date').value,
+        passengers: document.getElementById('book-passengers').value,
+        name: document.getElementById('book-name').value,
+        email: document.getElementById('book-email').value,
+        phone: document.getElementById('book-phone').value,
+      };
+
+      if (!payload.route_id || !payload.timing || !payload.name || !payload.email || !payload.phone) {
+        showToast('⚠️ Please fill in all fields', 'error'); return;
+      }
+
+      const data = await api('/api/book', 'POST', payload);
+      const result = document.getElementById('ticket-result');
+
+      if (data.error) {
+        showToast('❌ ' + data.error, 'error');
+        result.style.display = 'none';
+        return;
+      }
+
+      const b = data.booking;
+      result.style.display = 'block';
+      result.innerHTML = `
+        <div class="ticket">
+          <div class="ticket-top">
+            <div class="ticket-logo">🚌 CloudBus</div>
+            <div class="ticket-status confirmed">✅ CONFIRMED</div>
+          </div>
+          <div class="ticket-body">
+            <div class="ticket-route">
+              <div class="t-loc">${b.route.from}<small>ORIGIN</small></div>
+              <div class="t-arrow">→</div>
+              <div class="t-loc">${b.route.to}<small>DESTINATION</small></div>
+            </div>
+            <div class="ticket-details">
+              <div class="t-detail"><label>Ticket ID</label><span>${b.ticket_id}</span></div>
+              <div class="t-detail"><label>PNR</label><span>${b.pnr}</span></div>
+              <div class="t-detail"><label>Passenger</label><span>${b.name}</span></div>
+              <div class="t-detail"><label>Travel Date</label><span>${b.travel_date}</span></div>
+              <div class="t-detail"><label>Departure</label><span>${b.timing}</span></div>
+              <div class="t-detail"><label>Passengers</label><span>${b.passengers}</span></div>
+              <div class="t-detail"><label>Via</label><span>${b.route.via}</span></div>
+              <div class="t-detail"><label>Duration</label><span>${b.route.duration}</span></div>
+            </div>
+            <div class="ticket-fare">
+              Total Fare: <strong>₹${b.total_fare}</strong>
+            </div>
+          </div>
+          <div class="ticket-footer">
+            <small>Booked on ${b.booked_at} · Save your Ticket ID & PNR</small>
+          </div>
+        </div>`;
+      showToast('🎉 Ticket booked successfully!', 'success');
+      result.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // ── TRACK ─────────────────────────────────────────────────────────────────
+    document.getElementById('track-btn').addEventListener('click', async () => {
+      const id = document.getElementById('track-id').value.trim().toUpperCase();
+      if (!id) { showToast('Enter a Ticket ID', 'error'); return; }
+      const data = await api(`/api/ticket/${id}`);
+      const div = document.getElementById('track-result');
+
+      if (data.error) { div.innerHTML = `<div class="empty-state">❌ ${data.error}</div>`; return; }
+
+      const b = data.booking;
+      const statusClass = b.status === 'Confirmed' ? 'confirmed' : 'cancelled';
+      div.innerHTML = `
+        <div class="ticket">
+          <div class="ticket-top">
+            <div class="ticket-logo">🚌 CloudBus</div>
+            <div class="ticket-status ${statusClass}">${b.status === 'Confirmed' ? '✅' : '❌'} ${b.status.toUpperCase()}</div>
+          </div>
+          <div class="ticket-body">
+            <div class="ticket-route">
+              <div class="t-loc">${b.route.from}<small>ORIGIN</small></div>
+              <div class="t-arrow">→</div>
+              <div class="t-loc">${b.route.to}<small>DESTINATION</small></div>
+            </div>
+            <div class="ticket-details">
+              <div class="t-detail"><label>Ticket ID</label><span>${b.ticket_id}</span></div>
+              <div class="t-detail"><label>PNR</label><span>${b.pnr}</span></div>
+              <div class="t-detail"><label>Passenger</label><span>${b.name}</span></div>
+              <div class="t-detail"><label>Travel Date</label><span>${b.travel_date}</span></div>
+              <div class="t-detail"><label>Departure</label><span>${b.timing}</span></div>
+              <div class="t-detail"><label>Passengers</label><span>${b.passengers}</span></div>
+              <div class="t-detail"><label>Total Fare</label><span>₹${b.total_fare}</span></div>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    // ── CANCEL ────────────────────────────────────────────────────────────────
+    document.getElementById('cancel-btn').addEventListener('click', async () => {
+      const id = document.getElementById('cancel-id').value.trim().toUpperCase();
+      if (!id) { showToast('Enter a Ticket ID', 'error'); return; }
+      if (!confirm(`Cancel ticket ${id}? You'll receive a 90% refund.`)) return;
+
+      const data = await api(`/api/cancel/${id}`, 'POST');
+      const div = document.getElementById('cancel-result');
+
+      if (data.error) {
+        div.innerHTML = `<div class="empty-state">❌ ${data.error}</div>`;
+        showToast('❌ ' + data.error, 'error');
+        return;
+      }
+
+      div.innerHTML = `
+        <div class="success-card">
+          <div class="success-icon">✅</div>
+          <h3>Ticket Cancelled</h3>
+          <p>Ticket <strong>${data.ticket_id}</strong> has been cancelled.</p>
+          <p class="refund">💰 Refund Amount: <strong>₹${data.refund}</strong></p>
+          <small>Refund will be processed in 3-5 business days.</small>
+        </div>`;
+      showToast('Ticket cancelled. Refund initiated.', 'success');
+    });
+  </script>
+
+</body>
+
+</html>
